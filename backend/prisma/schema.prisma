@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String       @id @default(cuid())
+  githubId      Int          @unique
+  username      String       @unique
+  displayName   String?
+  avatarUrl     String?
+  accessToken   String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  repositories  Repository[]
+}
+
+model Repository {
+  id            String   @id @default(cuid())
+  githubId      Int
+  name          String
+  fullName      String
+  owner         String
+  description   String?
+  webhookId     Int?
+  webhookActive Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events        Event[]
+
+  @@unique([userId, githubId])
+  @@index([fullName])
+}
+
+model Event {
+  id            String    @id @default(cuid())
+  type          EventType
+  action        String?
+  title         String
+  body          String?
+  url           String?
+  author        String
+  authorAvatar  String?
+  ref           String?
+  repositoryId  String
+  repository    Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  githubEventId String?
+  createdAt     DateTime  @default(now())
+
+  @@index([repositoryId])
+  @@index([type])
+  @@index([createdAt])
+  @@index([repositoryId, type, createdAt])
+}
+
+enum EventType {
+  COMMIT
+  PULL_REQUEST
+  ISSUE
+  COMMENT
+}
